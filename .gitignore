@@ -1,0 +1,29 @@
+# Build folders
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Qt Creator
+*.pro.user
+*.pro.user.*
+*.qbs.user
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Binary
+*.o
+*.obj
+*.exe
+*.out
+*.app
+
+# Qt generated
+moc_*
+qrc_*
+ui_*
