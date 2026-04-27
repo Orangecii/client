@@ -9,14 +9,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-// =========================
-// CONSTRUCTOR
-// =========================
 ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
 {
-    // =========================
     // THREAD + WORKER
-    // =========================
     fileThread = new QThread(this);
     worker = new FileWorker();
 
@@ -36,17 +31,13 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
     connect(fileThread, &QThread::finished,
             worker, &QObject::deleteLater);
 
-    // KHÔNG quit thread nữa ❗
     fileThread->start();
 
-    // =========================
     // CONNECTED
-    // =========================
     connect(&socket, &QTcpSocket::connected, this, [&]() {
 
         emit logMessage("Connected to server");
 
-        // auto SUBSCRIBE
         QJsonObject obj;
         obj["type"] = "command";
         obj["action"] = "SUBSCRIBE";
@@ -54,32 +45,24 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
         socket.write(QJsonDocument(obj).toJson(QJsonDocument::Compact) + "\n");
     });
 
-    // =========================
-    // DISCONNECTED + RECONNECT
-    // =========================
+    s// DISCONNECTED + RECONNECT
     connect(&socket, &QTcpSocket::disconnected, this, [&]() {
 
         emit logMessage("Disconnected → reconnecting...");
         QTimer::singleShot(2000, this, &ClientSocket::connectToServer);
     });
 
-    // =========================
-    // ❗ FIX: HANDLE CONNECT FAIL
-    // =========================
     connect(&socket, &QTcpSocket::errorOccurred, this,
             [&](QAbstractSocket::SocketError error) {
 
                 Q_UNUSED(error);
 
-                emit logMessage("❌ Connection failed: " + socket.errorString());
+                emit logMessage("Connection failed! : " + socket.errorString());
 
                 // retry sau 2s
                 QTimer::singleShot(2000, this, &ClientSocket::connectToServer);
             });
 
-    // =========================
-    // ❗ FIX: STATE CHANGE (debug + UX)
-    // =========================
     connect(&socket, &QTcpSocket::stateChanged, this,
             [&](QAbstractSocket::SocketState state) {
 
@@ -92,9 +75,7 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
                 }
             });
 
-    // =========================
-    // RECEIVE DATA (JSON)
-    // =========================
+    //get data (json)
     connect(&socket, &QTcpSocket::readyRead, this, [&]() {
 
         QByteArray data = socket.readAll();
@@ -112,9 +93,7 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
             QJsonObject obj = doc.object();
             QString type = obj["type"].toString();
 
-            // =========================
             // TELEMETRY
-            // =========================
             if (type == "telemetry") {
 
                 QString text = QString("%1,%2,%3")
@@ -125,9 +104,7 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
                 emit telemetryReceived(text);
             }
 
-            // =========================
             // FILE START
-            // =========================
             else if (type == "file_start") {
 
                 totalSize = obj["size"].toInt();
@@ -137,9 +114,7 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
                 emit logMessage("Start receiving file...");
             }
 
-            // =========================
             // FILE CHUNK
-            // =========================
             else if (type == "file_chunk") {
 
                 QByteArray chunk = QByteArray::fromBase64(
@@ -155,9 +130,7 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
                 }
             }
 
-            // =========================
             // FILE END
-            // =========================
             else if (type == "file_end") {
 
                 emit logMessage("Saving file in background...");
@@ -172,18 +145,14 @@ ClientSocket::ClientSocket(QObject *parent) : QObject(parent)
     });
 }
 
-// =========================
 // DESTRUCTOR
-// =========================
 ClientSocket::~ClientSocket()
 {
     fileThread->quit();
     fileThread->wait();
 }
 
-// =========================
 // CONNECT
-// =========================
 void ClientSocket::connectToServer()
 {
     if (socket.state() == QAbstractSocket::ConnectedState) {
@@ -191,15 +160,13 @@ void ClientSocket::connectToServer()
         return;
     }
 
-    socket.abort(); // 🔥 FIX: reset socket trước khi connect
+    socket.abort();
 
     emit logMessage("Connecting...");
     socket.connectToHost("127.0.0.1", 1234);
 }
 
-// =========================
 // REQUEST LOG
-// =========================
 void ClientSocket::requestLog()
 {
     if (socket.state() == QAbstractSocket::ConnectedState) {
